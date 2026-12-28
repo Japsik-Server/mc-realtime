@@ -1,0 +1,20 @@
+name: mc-realtime
+version: '${project.version}'
+main: io.github.japsikserver.mcrealtime.McRealtimePlugin
+api-version: '26.4'
+description: Real-time 24-hour sunrise synchronization plugin for PaperMC 26.4.1
+authors:
+  - Japsik-Server
+
+commands:
+  realtime:
+    description: Manage real-time 24-hour sunrise synchronization
+    aliases:
+      - rt
+    permission: mcrealtime.admin
+    usage: /realtime <status|on|off|toggle|reload|preview|set-sunrise|set-sunrise-tick|set-timezone>
+
+permissions:
+  mcrealtime.admin:
+    description: Allows controlling mc-realtime synchronization and settings
+    default: op
