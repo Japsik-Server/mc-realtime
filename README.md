@@ -21,9 +21,23 @@ mvn clean test package
 산출물: `target/mc-realtime-1.0.0.jar`
 
 ## 설치
-1. `target/mc-realtime-1.0.0.jar`를 서버의 `plugins/` 폴더에 복사합니다.
-2. 서버를 기동하면 `plugins/mc-realtime/config.yml`이 자동 생성됩니다.
-3. 필요에 따라 `worlds`, `timezone`, `mode`, `sunrise-offset` / `anchors`를 수정한 뒤 `/realtime reload`를 실행합니다.
+1. [GitHub Releases](https://github.com/Japsik-Server/mc-realtime/releases)에서 최신 `mc-realtime-<version>.jar`를 다운로드하거나 직접 빌드합니다.
+2. `mc-realtime-<version>.jar`를 서버의 `plugins/` 폴더에 복사합니다.
+3. 서버를 기동하면 `plugins/mc-realtime/config.yml`이 자동 생성됩니다.
+4. 필요에 따라 `worlds`, `timezone`, `mode`, `sunrise-offset` / `anchors`를 수정한 뒤 `/realtime reload`를 실행합니다.
+
+## 버전 관리 및 릴리스
+버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 따르며 `pom.xml`의 `<version>`을 단일 기준으로 사용합니다. (`plugin.yml`과 빌드 JAR 파일명에 자동 반영됩니다.)
+
+새 버전을 릴리스할 때:
+1. `pom.xml`의 `<version>`과 `CHANGELOG.md`를 업데이트하고 커밋·푸시합니다.
+2. 버전과 일치하는 태그를 생성해 푸시합니다.
+   ```bash
+   git tag v1.0.1
+   git push origin v1.0.1
+   ```
+3. GitHub Actions(`Release` 워크플로우)가 태그와 `pom.xml` 버전 일치를 검증한 뒤 테스트, 빌드, SHA-256 체크섬 생성 및 GitHub Release 발행을 자동으로 수행합니다.
+   - `main` 브랜치 push / PR 시에는 `CI` 워크플로우가 테스트 및 빌드를 검증합니다.
 
 ## 명령어 (`/realtime` 또는 `/rt`)
 권한: `mcrealtime.admin` (기본 `op`)
