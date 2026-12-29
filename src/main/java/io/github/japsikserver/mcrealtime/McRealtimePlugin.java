@@ -5,8 +5,10 @@ import io.github.japsikserver.mcrealtime.config.ConfigLoader;
 import io.github.japsikserver.mcrealtime.config.PluginConfig;
 import io.github.japsikserver.mcrealtime.listener.TimeSkipListener;
 import io.github.japsikserver.mcrealtime.time.RealtimeClockService;
-import org.bukkit.command.PluginCommand;
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.bukkit.plugin.java.JavaPlugin;
+
+import java.util.List;
 
 public final class McRealtimePlugin extends JavaPlugin {
     private RealtimeClockService clockService;
@@ -27,21 +29,22 @@ public final class McRealtimePlugin extends JavaPlugin {
         clockService = new RealtimeClockService(this, config);
         getServer().getPluginManager().registerEvents(new TimeSkipListener(clockService), this);
 
-        PluginCommand command = getCommand("realtime");
-        if (command != null) {
-            RealtimeCommand executor = new RealtimeCommand(this, clockService);
-            command.setExecutor(executor);
-            command.setTabCompleter(executor);
-        } else {
-            getLogger().warning("Command 'realtime' is missing from plugin.yml.");
-        }
+        RealtimeCommand command = new RealtimeCommand(this, clockService);
+        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
+                event.registrar().register(
+                        command.buildNode(),
+                        "Manage real-time 24-hour sunrise synchronization",
+                        List.of("rt")
+                )
+        );
 
         clockService.start();
         getLogger().info(
                 "mc-realtime enabled (active=" + config.enabled()
                         + ", timezone=" + config.zoneId()
                         + ", mode=" + config.mode().configKey()
-                        + ", sunrise=" + config.sunriseTime() + " -> " + config.sunriseTick() + " tick)"
+                        + ", sunrise=" + config.sunriseTime() + " -> " + config.sunriseTick() + " tick"
+                        + ", smoothClockRate=" + config.smoothClockRate() + ")"
         );
     }
 
