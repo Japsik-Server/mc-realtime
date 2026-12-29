@@ -12,6 +12,8 @@ public final class TimeCalculator {
     public static final double SECONDS_PER_DAY = TimeAnchor.SECONDS_PER_DAY;
     public static final int TICKS_PER_DAY = TimeAnchor.TICKS_PER_DAY;
     public static final long HALF_DAY_TICKS = TICKS_PER_DAY / 2L;
+    public static final double SERVER_TICKS_PER_SECOND = 20.0;
+    public static final float UNIFORM_REALTIME_CLOCK_RATE = (float) (TICKS_PER_DAY / (SECONDS_PER_DAY * SERVER_TICKS_PER_SECOND));
 
     private TimeCalculator() {
     }
@@ -30,6 +32,30 @@ public final class TimeCalculator {
     public static int computeDayTick(ZonedDateTime now, PluginConfig config) {
         double exact = computeExactDayTick(now, config);
         return Math.floorMod((int) Math.floor(exact), TICKS_PER_DAY);
+    }
+
+    /**
+     * Returns the Minecraft clock ticks per server tick required to match real-time progression.
+     * In sunrise-offset mode this is constant (1 / 72). In anchors mode this depends on the current segment.
+     */
+    public static float computeClockRate(ZonedDateTime now, PluginConfig config) {
+        if (config.mode() == MappingMode.SUNRISE_OFFSET) {
+            return UNIFORM_REALTIME_CLOCK_RATE;
+        }
+        List<TimeAnchor> anchors = config.anchors();
+        if (anchors.size() < 2) {
+            return 0.0F;
+        }
+        double nowSeconds = TimeAnchor.toSecondsOfDay(now.toLocalTime());
+        int prevIndex = findPreviousAnchorIndex(nowSeconds, anchors);
+        TimeAnchor prev = anchors.get(prevIndex);
+        TimeAnchor next = anchors.get((prevIndex + 1) % anchors.size());
+        double spanSeconds = positiveMod(next.secondsOfDay() - prev.secondsOfDay(), SECONDS_PER_DAY);
+        double spanTicks = positiveMod(next.tick() - prev.tick(), TICKS_PER_DAY);
+        if (spanSeconds <= 0.0 || spanTicks <= 0.0) {
+            return 0.0F;
+        }
+        return (float) (spanTicks / (spanSeconds * SERVER_TICKS_PER_SECOND));
     }
 
     public static long resolveNextFullTime(long currentFullTime, int targetDayTick) {
@@ -96,15 +122,7 @@ public final class TimeCalculator {
             throw new IllegalStateException("anchors mode requires at least 2 anchors");
         }
 
-        int prevIndex = anchors.size() - 1;
-        for (int i = 0; i < anchors.size(); i++) {
-            if (anchors.get(i).secondsOfDay() <= nowSeconds) {
-                prevIndex = i;
-            } else {
-                break;
-            }
-        }
-
+        int prevIndex = findPreviousAnchorIndex(nowSeconds, anchors);
         TimeAnchor prev = anchors.get(prevIndex);
         TimeAnchor next = anchors.get((prevIndex + 1) % anchors.size());
 
@@ -116,6 +134,18 @@ public final class TimeCalculator {
         double fraction = Math.min(1.0, Math.max(0.0, elapsedSeconds / spanSeconds));
         double spanTicks = positiveMod(next.tick() - prev.tick(), TICKS_PER_DAY);
         return positiveMod(prev.tick() + fraction * spanTicks, TICKS_PER_DAY);
+    }
+
+    private static int findPreviousAnchorIndex(double nowSeconds, List<TimeAnchor> anchors) {
+        int prevIndex = anchors.size() - 1;
+        for (int i = 0; i < anchors.size(); i++) {
+            if (anchors.get(i).secondsOfDay() <= nowSeconds) {
+                prevIndex = i;
+            } else {
+                break;
+            }
+        }
+        return prevIndex;
     }
 
     public static double positiveMod(double value, double modulus) {

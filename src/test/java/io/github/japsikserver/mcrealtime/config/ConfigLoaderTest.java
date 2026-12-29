@@ -22,7 +22,7 @@ class ConfigLoaderTest {
                 List.of("world"),
                 "sunrise-offset",
                 "07:39:00",
-                22985,
+                23100,
                 List.of(),
                 20L,
                 false,
@@ -32,10 +32,11 @@ class ConfigLoaderTest {
         );
 
         assertTrue(config.enabled());
+        assertTrue(config.smoothClockRate());
         assertEquals(ZoneId.of("Asia/Seoul"), config.zoneId());
         assertEquals(MappingMode.SUNRISE_OFFSET, config.mode());
         assertEquals(LocalTime.of(7, 39, 0), config.sunriseTime());
-        assertEquals(22985, config.sunriseTick());
+        assertEquals(23100, config.sunriseTick());
 
         PluginConfig disabled = config.withEnabled(false);
         assertFalse(disabled.enabled());
@@ -55,12 +56,12 @@ class ConfigLoaderTest {
                 Map.of("time", "12:35:00", "tick", 6000),
                 Map.of("time", "00:00:00", "tick", 18000),
                 Map.of("time", "17:23:00", "tick", 12000),
-                Map.of("time", "07:47:00", "tick", 22985)
+                Map.of("time", "07:47:00", "tick", 23100)
         );
 
         PluginConfig config = ConfigLoader.parse(
                 true, "Asia/Seoul", List.of("world"), "anchors",
-                "07:47:00", 22985, anchors, 20L, false, true, true, true
+                "07:47:00", 23100, anchors, 20L, false, true, true, true
         );
 
         assertEquals(4, config.anchors().size());
@@ -72,17 +73,17 @@ class ConfigLoaderTest {
     void rejectsInvalidConfigurations() {
         assertThrows(IllegalArgumentException.class, () -> ConfigLoader.parse(
                 true, "Invalid/Zone", List.of("world"), "sunrise-offset",
-                "07:39:00", 22985, List.of(), 20L, false, true, true, true
+                "07:39:00", 23100, List.of(), 20L, false, true, true, true
         ));
 
         assertThrows(IllegalArgumentException.class, () -> ConfigLoader.parse(
                 true, "Asia/Seoul", List.of(), "sunrise-offset",
-                "07:39:00", 22985, List.of(), 20L, false, true, true, true
+                "07:39:00", 23100, List.of(), 20L, false, true, true, true
         ));
 
         assertThrows(IllegalArgumentException.class, () -> ConfigLoader.parse(
                 true, "Asia/Seoul", List.of("world"), "sunrise-offset",
-                "25:99:00", 22985, List.of(), 20L, false, true, true, true
+                "25:99:00", 23100, List.of(), 20L, false, true, true, true
         ));
 
         assertThrows(IllegalArgumentException.class, () -> ConfigLoader.parse(

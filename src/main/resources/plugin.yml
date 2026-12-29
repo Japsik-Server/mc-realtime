@@ -1,8 +1,8 @@
 name: mc-realtime
 version: '${project.version}'
 main: io.github.japsikserver.mcrealtime.McRealtimePlugin
-api-version: '26.4'
-description: Real-time 24-hour sunrise synchronization plugin for PaperMC 26.4.1
+api-version: '26.3'
+description: Real-time 24-hour sunrise synchronization plugin for PaperMC 26.3+
 authors:
   - Japsik-Server
 

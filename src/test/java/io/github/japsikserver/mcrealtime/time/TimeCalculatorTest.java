@@ -29,6 +29,7 @@ class TimeCalculatorTest {
                 false,
                 true,
                 true,
+                true,
                 true
         );
     }
@@ -36,7 +37,7 @@ class TimeCalculatorTest {
     private static PluginConfig seoulWinterAnchorsConfig() {
         List<TimeAnchor> anchors = List.of(
                 new TimeAnchor(LocalTime.of(0, 0, 0), 18000),
-                new TimeAnchor(LocalTime.of(7, 47, 0), 22985),
+                new TimeAnchor(LocalTime.of(7, 47, 0), 23100),
                 new TimeAnchor(LocalTime.of(12, 35, 0), 6000),
                 new TimeAnchor(LocalTime.of(17, 23, 0), 12000)
         );
@@ -46,10 +47,11 @@ class TimeCalculatorTest {
                 List.of("world"),
                 MappingMode.ANCHORS,
                 LocalTime.of(7, 47, 0),
-                22985,
+                23100,
                 anchors,
                 20L,
                 false,
+                true,
                 true,
                 true,
                 true
@@ -58,18 +60,18 @@ class TimeCalculatorTest {
 
     @Test
     void sunriseOffsetMatchesConfiguredTickExactly() {
-        PluginConfig config = sunriseOffsetConfig("07:39:00", 22985);
+        PluginConfig config = sunriseOffsetConfig("07:39:00", 23100);
 
         ZonedDateTime sunrise = ZonedDateTime.of(2027, 1, 1, 7, 39, 0, 0, KST);
-        assertEquals(22985, TimeCalculator.computeDayTick(sunrise, config));
-        assertEquals(4985, TimeCalculator.computeDayTick(sunrise.plusHours(6), config));
-        assertEquals(10985, TimeCalculator.computeDayTick(sunrise.plusHours(12), config));
-        assertEquals(16985, TimeCalculator.computeDayTick(sunrise.plusHours(18), config));
+        assertEquals(23100, TimeCalculator.computeDayTick(sunrise, config));
+        assertEquals(5100, TimeCalculator.computeDayTick(sunrise.plusHours(6), config));
+        assertEquals(11100, TimeCalculator.computeDayTick(sunrise.plusHours(12), config));
+        assertEquals(17100, TimeCalculator.computeDayTick(sunrise.plusHours(18), config));
     }
 
     @Test
     void sunriseOffsetHandlesBeforeSunriseAndNewYearMidnight() {
-        PluginConfig config = sunriseOffsetConfig("07:39:00", 22985);
+        PluginConfig config = sunriseOffsetConfig("07:39:00", 23100);
 
         ZonedDateTime beforeMidnight = ZonedDateTime.of(2026, 12, 31, 23, 59, 59, 0, KST);
         ZonedDateTime atMidnight = ZonedDateTime.of(2027, 1, 1, 0, 0, 0, 0, KST);
@@ -81,9 +83,9 @@ class TimeCalculatorTest {
         long diff = Math.floorMod(tickAfter - tickBefore, 24000);
         assertEquals(true, diff == 0 || diff == 1);
 
-        // 10 seconds before sunrise -> ~3 MC ticks behind 22985
+        // 10 seconds before sunrise -> ~3 MC ticks behind 23100
         ZonedDateTime tenSecondsBefore = ZonedDateTime.of(2027, 1, 1, 7, 38, 50, 0, KST);
-        assertEquals(22982, TimeCalculator.computeDayTick(tenSecondsBefore, config));
+        assertEquals(23097, TimeCalculator.computeDayTick(tenSecondsBefore, config));
     }
 
     @Test
@@ -103,7 +105,7 @@ class TimeCalculatorTest {
         PluginConfig config = seoulWinterAnchorsConfig();
 
         assertEquals(18000, TimeCalculator.computeDayTick(ZonedDateTime.of(2027, 1, 1, 0, 0, 0, 0, KST), config));
-        assertEquals(22985, TimeCalculator.computeDayTick(ZonedDateTime.of(2027, 1, 1, 7, 47, 0, 0, KST), config));
+        assertEquals(23100, TimeCalculator.computeDayTick(ZonedDateTime.of(2027, 1, 1, 7, 47, 0, 0, KST), config));
         assertEquals(6000, TimeCalculator.computeDayTick(ZonedDateTime.of(2027, 1, 1, 12, 35, 0, 0, KST), config));
         assertEquals(12000, TimeCalculator.computeDayTick(ZonedDateTime.of(2027, 1, 1, 17, 23, 0, 0, KST), config));
 
@@ -116,15 +118,27 @@ class TimeCalculatorTest {
 
     @Test
     void durationUntilSunriseWorksForBothModes() {
-        PluginConfig offset = sunriseOffsetConfig("07:39:00", 22985);
+        PluginConfig offset = sunriseOffsetConfig("07:39:00", 23100);
         ZonedDateTime before = ZonedDateTime.of(2027, 1, 1, 7, 35, 0, 0, KST);
-        assertEquals(Duration.ofMinutes(4), TimeCalculator.durationUntilTick(before, offset, 22985));
+        assertEquals(Duration.ofMinutes(4), TimeCalculator.durationUntilTick(before, offset, 23100));
 
         ZonedDateTime after = ZonedDateTime.of(2027, 1, 1, 7, 40, 0, 0, KST);
-        assertEquals(Duration.ofSeconds(86340), TimeCalculator.durationUntilTick(after, offset, 22985));
+        assertEquals(Duration.ofSeconds(86340), TimeCalculator.durationUntilTick(after, offset, 23100));
 
         PluginConfig anchors = seoulWinterAnchorsConfig();
         ZonedDateTime beforeAnchorSunrise = ZonedDateTime.of(2027, 1, 1, 7, 42, 0, 0, KST);
-        assertEquals(Duration.ofMinutes(5), TimeCalculator.durationUntilTick(beforeAnchorSunrise, anchors, 22985));
+        assertEquals(Duration.ofMinutes(5), TimeCalculator.durationUntilTick(beforeAnchorSunrise, anchors, 23100));
+    }
+
+    @Test
+    void computesClockRatesForUniformAndAnchorModes() {
+        PluginConfig offset = sunriseOffsetConfig("07:39:00", 23100);
+        ZonedDateTime now = ZonedDateTime.of(2027, 1, 1, 7, 35, 0, 0, KST);
+        assertEquals(1.0F / 72.0F, TimeCalculator.computeClockRate(now, offset), 1e-6F);
+
+        PluginConfig anchors = seoulWinterAnchorsConfig();
+        // 12:35 (6000) -> 17:23 (12000): 6000 ticks over 4h48m (17280s = 345600 server ticks)
+        ZonedDateTime afternoon = ZonedDateTime.of(2027, 1, 1, 14, 0, 0, 0, KST);
+        assertEquals(6000.0F / 345600.0F, TimeCalculator.computeClockRate(afternoon, anchors), 1e-6F);
     }
 }

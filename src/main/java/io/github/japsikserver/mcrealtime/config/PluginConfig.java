@@ -15,6 +15,7 @@ public record PluginConfig(
         List<TimeAnchor> anchors,
         long syncIntervalTicks,
         boolean pauseWorldClock,
+        boolean smoothClockRate,
         boolean restoreOnDisable,
         boolean preventSleepSkip,
         boolean preventCommandSkip
@@ -44,6 +45,7 @@ public record PluginConfig(
                 anchors,
                 syncIntervalTicks,
                 pauseWorldClock,
+                smoothClockRate,
                 restoreOnDisable,
                 preventSleepSkip,
                 preventCommandSkip
@@ -61,6 +63,7 @@ public record PluginConfig(
                 anchors,
                 syncIntervalTicks,
                 pauseWorldClock,
+                smoothClockRate,
                 restoreOnDisable,
                 preventSleepSkip,
                 preventCommandSkip
@@ -78,6 +81,7 @@ public record PluginConfig(
                 anchors,
                 syncIntervalTicks,
                 pauseWorldClock,
+                smoothClockRate,
                 restoreOnDisable,
                 preventSleepSkip,
                 preventCommandSkip
@@ -95,6 +99,7 @@ public record PluginConfig(
                 anchors,
                 syncIntervalTicks,
                 pauseWorldClock,
+                smoothClockRate,
                 restoreOnDisable,
                 preventSleepSkip,
                 preventCommandSkip

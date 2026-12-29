@@ -11,6 +11,7 @@ import io.papermc.paper.world.WorldClock;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.GameRules;
 import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -122,8 +123,20 @@ public final class RealtimeCommand implements CommandExecutor, TabCompleter {
             }
             long fullTime = world.getFullTime(clock);
             long dayTick = Math.floorMod(fullTime, (long) TimeCalculator.TICKS_PER_DAY);
+            Boolean advanceTime = world.getGameRuleValue(GameRules.ADVANCE_TIME);
+            float rate = world.getClockRate(clock);
+            boolean paused = world.isClockPaused(clock);
             sender.sendMessage(Component.text(
-                    "  - " + worldName + ": " + dayTick + " tick (day " + Math.floorDiv(fullTime, (long) TimeCalculator.TICKS_PER_DAY) + ")",
+                    String.format(
+                            Locale.ROOT,
+                            "  - %s: %d tick (day %d, advance=%s, paused=%s, rate=%.5f)",
+                            worldName,
+                            dayTick,
+                            Math.floorDiv(fullTime, (long) TimeCalculator.TICKS_PER_DAY),
+                            advanceTime,
+                            paused,
+                            rate
+                    ),
                     NamedTextColor.GRAY
             ));
         }
@@ -284,7 +297,7 @@ public final class RealtimeCommand implements CommandExecutor, TabCompleter {
             List<String> suggestions = switch (sub) {
                 case "preview" -> List.of("off", "2027-01-01T07:35:00", "2027-01-01T07:39:00", "07:35:00");
                 case "set-sunrise" -> List.of("07:39:00", "07:47:00", "06:00:00");
-                case "set-sunrise-tick" -> List.of("22985", "23000", "23200", "0");
+                case "set-sunrise-tick" -> List.of("23100", "23000", "23200", "0");
                 case "set-timezone" -> List.of("Asia/Seoul", "Asia/Tokyo", "UTC", "+09:00");
                 default -> List.of();
             };

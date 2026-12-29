@@ -10,12 +10,12 @@
     <packaging>jar</packaging>
 
     <name>mc-realtime</name>
-    <description>PaperMC 26.4.1 real-time 24-hour sunrise synchronization plugin for 2027 New Year.</description>
+    <description>PaperMC 26.3+ real-time 24-hour sunrise synchronization plugin for 2027 New Year.</description>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>25</maven.compiler.release>
-        <paper.api.version>26.4.1.build.93-beta</paper.api.version>
+        <paper.api.version>26.3.build.278-stable</paper.api.version>
         <junit.version>5.12.2</junit.version>
     </properties>
 

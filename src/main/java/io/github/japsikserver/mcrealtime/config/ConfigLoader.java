@@ -28,10 +28,11 @@ public final class ConfigLoader {
         List<String> worlds = config.getStringList("worlds");
         String modeRaw = config.getString("mode", MappingMode.SUNRISE_OFFSET.configKey());
         String sunriseTimeRaw = config.getString("sunrise-offset.sunrise-time", "07:39:00");
-        int sunriseTick = config.getInt("sunrise-offset.sunrise-tick", 22985);
+        int sunriseTick = config.getInt("sunrise-offset.sunrise-tick", 23100);
         List<Map<?, ?>> rawAnchors = config.getMapList("anchors");
         long syncIntervalTicks = config.getLong("sync-interval-ticks", 20L);
         boolean pauseWorldClock = config.getBoolean("pause-world-clock", false);
+        boolean smoothClockRate = config.getBoolean("smooth-clock-rate", true);
         boolean restoreOnDisable = config.getBoolean("restore-on-disable", true);
         boolean preventSleepSkip = config.getBoolean("prevent-sleep-skip", true);
         boolean preventCommandSkip = config.getBoolean("prevent-command-skip", true);
@@ -46,6 +47,7 @@ public final class ConfigLoader {
                 rawAnchors,
                 syncIntervalTicks,
                 pauseWorldClock,
+                smoothClockRate,
                 restoreOnDisable,
                 preventSleepSkip,
                 preventCommandSkip
@@ -62,6 +64,38 @@ public final class ConfigLoader {
             List<? extends Map<?, ?>> rawAnchors,
             long syncIntervalTicks,
             boolean pauseWorldClock,
+            boolean restoreOnDisable,
+            boolean preventSleepSkip,
+            boolean preventCommandSkip
+    ) {
+        return parse(
+                enabled,
+                timezoneRaw,
+                worlds,
+                modeRaw,
+                sunriseTimeRaw,
+                sunriseTick,
+                rawAnchors,
+                syncIntervalTicks,
+                pauseWorldClock,
+                true,
+                restoreOnDisable,
+                preventSleepSkip,
+                preventCommandSkip
+        );
+    }
+
+    public static PluginConfig parse(
+            boolean enabled,
+            String timezoneRaw,
+            List<String> worlds,
+            String modeRaw,
+            String sunriseTimeRaw,
+            int sunriseTick,
+            List<? extends Map<?, ?>> rawAnchors,
+            long syncIntervalTicks,
+            boolean pauseWorldClock,
+            boolean smoothClockRate,
             boolean restoreOnDisable,
             boolean preventSleepSkip,
             boolean preventCommandSkip
@@ -93,6 +127,7 @@ public final class ConfigLoader {
                 anchors,
                 syncIntervalTicks,
                 pauseWorldClock,
+                smoothClockRate,
                 restoreOnDisable,
                 preventSleepSkip,
                 preventCommandSkip

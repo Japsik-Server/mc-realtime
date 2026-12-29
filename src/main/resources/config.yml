@@ -21,9 +21,9 @@ sunrise-offset:
   # (/realtime set-sunrise HH:mm:ss 로 실행 중 즉시 변경 및 저장 가능)
   sunrise-time: "07:39:00"
   # 일출로 간주할 마인크래프트 틱 (0~23999)
-  # 22985: 태양이 동쪽 수평선에 닿기 시작 / 23000: 공식 새벽 시작 / 0: 해가 완전히 떠오름
+  # 23100: 일출 기본값 / 23000: 공식 새벽 시작 / 0: 해가 완전히 떠오름
   # (/realtime set-sunrise-tick <0-23999> 로 미세 조정 및 저장 가능)
-  sunrise-tick: 22985
+  sunrise-tick: 23100
 
 # [anchors 모드 설정]
 # 실제 시각(HH:mm:ss)과 마인크래프트 틱(0~23999) 쌍을 최소 2개 이상 지정합니다.
@@ -33,7 +33,7 @@ anchors:
   - time: "00:00:00"
     tick: 18000
   - time: "07:47:00"
-    tick: 22985
+    tick: 23100
   - time: "12:35:00"
     tick: 6000
   - time: "17:23:00"
@@ -42,11 +42,16 @@ anchors:
 # 동기화 주기 (서버 틱 단위, 20 = 1초)
 sync-interval-ticks: 20
 
-# Paper 26.4.1 WorldClock 자체를 paused 상태로 잠글지 여부
-# false 권장 (GameRules.ADVANCE_TIME=false 만으로도 자동 진행이 멈추며, 필요 시 true로 전환)
+# Paper 26.3+ WorldClock 자체를 paused 상태로 잠글지 여부
+# false 권장 (smooth-clock-rate 사용 시에도 false로 유지됩니다)
 pause-world-clock: false
 
-# 플러그인 종료/비활성화 시 원래의 ADVANCE_TIME 게임룰과 clock pause 상태 복원
+# Paper 26.3+ 에서 ADVANCE_TIME을 켜둔 채 clock rate(1/72 등)로 해가 부드럽게 흐르도록 할지 여부
+# true: 클라이언트가 프레임 단위로 해 이동을 부드럽게 보간하고, 오차가 커지거나 preview/설정 변경 시 setFullTime으로 보정합니다.
+# false: ADVANCE_TIME=false로 두고 틱이 바뀔 때마다 setFullTime으로 동기화합니다.
+smooth-clock-rate: true
+
+# 플러그인 종료/비활성화 시 원래의 ADVANCE_TIME 게임룰과 clock 상태(pause/rate) 복원
 restore-on-disable: true
 
 # 리얼타임 활성화(enabled: true) 중 외부 시간 변경 차단

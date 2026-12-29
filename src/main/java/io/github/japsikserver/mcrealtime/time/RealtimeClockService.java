@@ -20,6 +20,9 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class RealtimeClockService {
+    private static final int DRIFT_THRESHOLD_TICKS = 2;
+    private static final float RATE_EPSILON = 0.0001F;
+
     private final JavaPlugin plugin;
     private final Clock systemClock;
 
@@ -76,10 +79,10 @@ public final class RealtimeClockService {
             return;
         }
         applyWorldGuards();
-        syncNow();
+        syncNow(true);
         syncTask = Bukkit.getScheduler().runTaskTimer(
                 plugin,
-                this::syncNow,
+                () -> syncNow(false),
                 config.syncIntervalTicks(),
                 config.syncIntervalTicks()
         );
@@ -106,7 +109,7 @@ public final class RealtimeClockService {
         this.previewBaseReal = systemClock.instant();
         this.previewBaseVirtual = virtualDateTime;
         if (config.enabled()) {
-            syncNow();
+            syncNow(true);
         }
     }
 
@@ -114,16 +117,22 @@ public final class RealtimeClockService {
         this.previewBaseReal = null;
         this.previewBaseVirtual = null;
         if (config.enabled()) {
-            syncNow();
+            syncNow(true);
         }
     }
 
     public int syncNow() {
+        return syncNow(false);
+    }
+
+    public int syncNow(boolean force) {
         if (!config.enabled()) {
             return 0;
         }
         ZonedDateTime now = currentDateTime();
         int targetDayTick = TimeCalculator.computeDayTick(now, config);
+        float targetRate = TimeCalculator.computeClockRate(now, config);
+        boolean useSmoothRate = config.smoothClockRate() && !config.pauseWorldClock() && Float.isFinite(targetRate) && targetRate > 0.0F;
 
         for (String worldName : config.worlds()) {
             World world = Bukkit.getWorld(worldName);
@@ -136,10 +145,15 @@ public final class RealtimeClockService {
                 continue;
             }
 
-            ensureWorldGuard(world, clock);
+            ensureWorldSnapshot(world, clock);
+            applyClockMode(world, clock, useSmoothRate, targetRate);
+
             long currentFullTime = world.getFullTime(clock);
             int currentDayTick = (int) Math.floorMod(currentFullTime, (long) TimeCalculator.TICKS_PER_DAY);
-            if (currentDayTick == targetDayTick) {
+            int drift = Math.abs(circularDelta(currentDayTick, targetDayTick));
+
+            boolean shouldSyncTime = force || (useSmoothRate ? drift > DRIFT_THRESHOLD_TICKS : drift > 0);
+            if (!shouldSyncTime) {
                 continue;
             }
             long nextFullTime = TimeCalculator.resolveNextFullTime(currentFullTime, targetDayTick);
@@ -149,6 +163,10 @@ public final class RealtimeClockService {
     }
 
     private void applyWorldGuards() {
+        ZonedDateTime now = currentDateTime();
+        float targetRate = TimeCalculator.computeClockRate(now, config);
+        boolean useSmoothRate = config.smoothClockRate() && !config.pauseWorldClock() && Float.isFinite(targetRate) && targetRate > 0.0F;
+
         for (String worldName : config.worlds()) {
             World world = Bukkit.getWorld(worldName);
             if (world == null) {
@@ -161,18 +179,36 @@ public final class RealtimeClockService {
                 continue;
             }
 
-            ensureWorldGuard(world, clock);
+            ensureWorldSnapshot(world, clock);
+            applyClockMode(world, clock, useSmoothRate, targetRate);
         }
     }
 
-    private void ensureWorldGuard(World world, WorldClock clock) {
-        if (!savedStates.containsKey(world.getUID())) {
-            savedStates.put(world.getUID(), new SavedWorldState(
-                    world.getGameRuleValue(GameRules.ADVANCE_TIME),
-                    world.isClockPaused(clock)
-            ));
-            world.setGameRule(GameRules.ADVANCE_TIME, false);
-            if (config.pauseWorldClock()) {
+    private void ensureWorldSnapshot(World world, WorldClock clock) {
+        savedStates.computeIfAbsent(world.getUID(), ignored -> new SavedWorldState(
+                world.getGameRuleValue(GameRules.ADVANCE_TIME),
+                world.isClockPaused(clock),
+                world.getClockRate(clock)
+        ));
+    }
+
+    private void applyClockMode(World world, WorldClock clock, boolean useSmoothRate, float targetRate) {
+        Boolean advanceTime = world.getGameRuleValue(GameRules.ADVANCE_TIME);
+        if (useSmoothRate) {
+            if (!Boolean.TRUE.equals(advanceTime)) {
+                world.setGameRule(GameRules.ADVANCE_TIME, true);
+            }
+            if (world.isClockPaused(clock)) {
+                world.setClockPaused(clock, false);
+            }
+            if (Math.abs(world.getClockRate(clock) - targetRate) > RATE_EPSILON) {
+                world.setClockRate(clock, targetRate);
+            }
+        } else {
+            if (!Boolean.FALSE.equals(advanceTime)) {
+                world.setGameRule(GameRules.ADVANCE_TIME, false);
+            }
+            if (config.pauseWorldClock() && !world.isClockPaused(clock)) {
                 world.setClockPaused(clock, true);
             }
         }
@@ -189,11 +225,26 @@ public final class RealtimeClockService {
                 world.setGameRule(GameRules.ADVANCE_TIME, state.advanceTime());
             }
             WorldClock clock = world.getDefaultClock();
-            if (clock != null && state.clockPaused() != null) {
-                world.setClockPaused(clock, state.clockPaused());
+            if (clock != null) {
+                if (state.clockPaused() != null) {
+                    world.setClockPaused(clock, state.clockPaused());
+                }
+                if (state.clockRate() != null && Float.isFinite(state.clockRate()) && state.clockRate() > 0.0F) {
+                    world.setClockRate(clock, state.clockRate());
+                }
             }
         }
         savedStates.clear();
+    }
+
+    private static int circularDelta(int currentDayTick, int targetDayTick) {
+        int delta = targetDayTick - currentDayTick;
+        if (delta < -TimeCalculator.HALF_DAY_TICKS) {
+            delta += TimeCalculator.TICKS_PER_DAY;
+        } else if (delta > TimeCalculator.HALF_DAY_TICKS) {
+            delta -= TimeCalculator.TICKS_PER_DAY;
+        }
+        return delta;
     }
 
     private void stopTask() {
@@ -211,6 +262,6 @@ public final class RealtimeClockService {
         }
     }
 
-    private record SavedWorldState(Boolean advanceTime, Boolean clockPaused) {
+    private record SavedWorldState(Boolean advanceTime, Boolean clockPaused, Float clockRate) {
     }
 }
